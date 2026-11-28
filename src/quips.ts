@@ -286,6 +286,15 @@ export const ENOUGH = 'Enough!';
 const JESTER_TAPS = ['Honk!', 'Honk honk!', 'Did I scare you? Good!', 'Want to see a trick? A card trick!', 'Juggling is easy. Bidding is hard!', 'Ha! Again!', 'Ta-da!', 'I’m the funniest card in the deck!'];
 export const jesterTapLine = () => cycle('jester', JESTER_TAPS);
 
+const JESTER_FINALE = [
+  'Ta-da! I’m the Wizard now. Bow!',
+  'Hat trick! Get it? A HAT trick!',
+  'Look how wise I am. Ask me anything. Except maths.',
+  'The Wizard won’t mind. He has a spare. Probably.',
+  'For my next trick, I’ll make your points vanish!',
+];
+export const jesterFinaleLine = () => cycle('jesterFinale', JESTER_FINALE);
+
 const FORTUNES = [
   'I see… someone bidding zero and regretting it.', 'The cards whisper of a Wizard coming soon.', 'A great reversal of fortune approaches.',
   'Beware the one who bids last.', 'I see a Jester in your future. Many Jesters.', 'Someone at this table will overbid. Badly.',

@@ -80,6 +80,7 @@ export const sfx = {
   boom: () => { noise(0, 0.45, 0.12, 120); tone(90, 0, 0.4, 'triangle', 0.16, 40); },
   whoosh: () => { noise(0, 0.3, 0.05, 3000); tone(400, 0, 0.25, 'sine', 0.03, 900); },
   reveal: () => { [392, 523, 659, 784].forEach((f, i) => tone(f, i * 0.07, 0.12, 'square', 0.045)); },
+  tada: (delay = 0) => { tone(523, delay, 0.12, 'sawtooth', 0.05); tone(527, delay, 0.12, 'square', 0.02); tone(784, delay + 0.14, 0.55, 'sawtooth', 0.05, 800); tone(790, delay + 0.14, 0.55, 'square', 0.02, 806); },
   // ---- the room's toys ----
   meow: (pitch = 1) => { tone(620 * pitch, 0, 0.12, 'triangle', 0.08, 950 * pitch); tone(950 * pitch, 0.12, 0.26, 'triangle', 0.08, 520 * pitch); },
   hiss: () => { noise(0, 0.55, 0.07, 3200); },

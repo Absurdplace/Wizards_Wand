@@ -1,6 +1,6 @@
 // Offline support: keep a copy of the app so it opens with no signal.
 // Bump VERSION whenever the app changes so phones pick up the new copy.
-const VERSION = 'wizards-wand-v2';
+const VERSION = 'wizards-wand-v3';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png', './favicon.png'];
 
 self.addEventListener('install', (e) => {

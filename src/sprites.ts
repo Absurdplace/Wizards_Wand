@@ -100,6 +100,9 @@ export const WIZARD_YAWN = [
   '....KBBBBKOKBBBBK...',
 ];
 
+// The Wizard's hat on its own, for when the Jester pinches it.
+export const WIZARD_HAT = WIZARD.slice(0, 9);
+
 // A little flame for players on a streak.
 export const SMALL_FLAME = ['..Y..', '.YY..', '.YOY.', 'YOOY.', 'YOOOY', '.YOY.'];
 

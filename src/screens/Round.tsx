@@ -5,7 +5,7 @@ import {
   type Game, type SpecialId, type Suit, type Trump,
 } from '../engine';
 import { SUITS, suitDef, WIZARD, JESTER, SPECIAL_PAL, BOMB, CLOUD, LOCK, specialSprite } from '../sprites';
-import { Badge, Banner, Bubble, Chip, Coin, Jester, Pixel, Room, SuitIcon, Wizard, useCountUp, type ChipKind, type PaintingSpec } from '../ui';
+import { Badge, Banner, Bubble, Chip, Coin, Glyph, Jester, Pixel, Room, SuitIcon, Wizard, useCountUp, type ChipKind, type PaintingSpec } from '../ui';
 import { bidLine, roundStartLine, scoreLine, tricksLine, trumpLine } from '../quips';
 import { useSaid } from '../world';
 import { sfx } from '../sound';
@@ -359,7 +359,7 @@ export function TricksScreen({ game, motion, onSet, onWin, onUndo, onScore, onMo
                 <span style={{ display: 'flex' }}>
                   {Array.from({ length: Math.min(t, 4) }, (_, c) => <Coin key={c} className="chip-ten" style={{ marginLeft: c ? -8 : 0 }} />)}
                 </span>
-                <span className="pixel" style={{ fontSize: 24, fontWeight: 700, minWidth: 22, textAlign: 'right' }}>{t}</span>
+                <span className="value" style={{ minWidth: 22, textAlign: 'right' }}>{t}</span>
                 <span className="tag" style={{ fontSize: 13, lineHeight: '22px', padding: '0 6px' }}>+1</span>
               </button>
             </div>
@@ -367,9 +367,9 @@ export function TricksScreen({ game, motion, onSet, onWin, onUndo, onScore, onMo
             <div key={p.id} className="row">
               {body}
               {bidPill(seat)}
-              <button className="step" disabled={t <= 0} onClick={() => { sfx.tap(); onSet(seat, t - 1); }} aria-label={`One fewer trick for ${p.name}`}>−</button>
-              <span className="pixel" style={{ fontSize: 22, fontWeight: 700, width: 26, textAlign: 'center' }} aria-live="polite">{t}</span>
-              <button className="step" disabled={t >= hand} onClick={() => { sfx.tap(); onSet(seat, t + 1); }} aria-label={`One more trick for ${p.name}`}>+</button>
+              <button className="step" disabled={t <= 0} onClick={() => { sfx.tap(); onSet(seat, t - 1); }} aria-label={`One fewer trick for ${p.name}`}><Glyph name="minus" /></button>
+              <span className="value" style={{ width: 26 }} aria-live="polite">{t}</span>
+              <button className="step" disabled={t >= hand} onClick={() => { sfx.tap(); onSet(seat, t + 1); }} aria-label={`One more trick for ${p.name}`}><Glyph name="plus" /></button>
             </div>
           );
         })}
@@ -381,7 +381,7 @@ export function TricksScreen({ game, motion, onSet, onWin, onUndo, onScore, onMo
               <span style={{ display: 'block', fontWeight: 700, fontSize: 16 }}>Bombed</span>
               <span className="muted" style={{ fontSize: 12 }}>Nobody wins the trick</span>
             </span>
-            <span className="pixel" style={{ fontSize: 24, fontWeight: 700, minWidth: 28, textAlign: 'right' }}>{round.bombs}</span>
+            <span className="value" style={{ minWidth: 28, textAlign: 'right' }}>{round.bombs}</span>
             <span className="tag" style={{ marginLeft: 4, fontSize: 13, lineHeight: '22px', padding: '0 6px' }}>+1</span>
           </button>
         ) : (
@@ -391,9 +391,9 @@ export function TricksScreen({ game, motion, onSet, onWin, onUndo, onScore, onMo
               <span style={{ display: 'block', fontWeight: 700, fontSize: 16 }}>Bombed tricks</span>
               <span className="muted" style={{ fontSize: 12 }}>Won by nobody</span>
             </span>
-            <button className="step" disabled={round.bombs <= 0} onClick={() => { sfx.tap(); onBombs(round.bombs - 1); }} aria-label="One fewer bombed trick">−</button>
-            <span className="pixel" style={{ fontSize: 22, fontWeight: 700, width: 28, textAlign: 'center' }}>{round.bombs}</span>
-            <button className="step" disabled={round.bombs >= hand} onClick={() => { bomb(); onBombs(round.bombs + 1); }} aria-label="One more bombed trick">+</button>
+            <button className="step" disabled={round.bombs <= 0} onClick={() => { sfx.tap(); onBombs(round.bombs - 1); }} aria-label="One fewer bombed trick"><Glyph name="minus" /></button>
+            <span className="value" style={{ width: 28 }}>{round.bombs}</span>
+            <button className="step" disabled={round.bombs >= hand} onClick={() => { bomb(); onBombs(round.bombs + 1); }} aria-label="One more bombed trick"><Glyph name="plus" /></button>
           </div>
         ))}
       </div>

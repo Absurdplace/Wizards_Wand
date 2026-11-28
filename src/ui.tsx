@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type CSSProperties } from 'react';
 import {
-  PAL, WIZARD, WIZARD_BLINK, WIZARD_YAWN, JESTER_HEAD, JESTER_BODY, JESTER_LAUGH, FLAME_A, CANDLE_ALT, COIN, CROWN, MOON, FULL_MOON, MOON_PAL, SMALL_FLAME,
+  PAL, WIZARD, WIZARD_BLINK, WIZARD_YAWN, WIZARD_HAT, JESTER_HEAD, JESTER_BODY, JESTER_LAUGH, FLAME_A, CANDLE_ALT, COIN, CROWN, MOON, FULL_MOON, MOON_PAL, SMALL_FLAME,
   bannerMap, suitDef, toPaths, type Palette,
 } from './sprites';
 import {
@@ -9,7 +9,7 @@ import {
 } from './decor';
 import { HOUR_MS, formatDuration, type Trump } from './engine';
 import { sfx } from './sound';
-import { ENOUGH, fortuneLine, jesterTapLine, pokeLine, portraitLine, wakeLine } from './quips';
+import { ENOUGH, fortuneLine, jesterFinaleLine, jesterTapLine, pokeLine, portraitLine, wakeLine } from './quips';
 import { useWorld } from './world';
 
 export function Pixel({ map, pal = PAL, scale = 4, label, className, style, w: wIn, h: hIn }: {
@@ -150,12 +150,35 @@ export function Wizard({ scale = 5, mood = 'idle', sleepy = false }: { scale?: n
   );
 }
 
-/** The Jester: belled hat, head tilt now and then. Tap him for a honk and a juggle. */
+const CONFETTI = ['#F2C14E', '#D97BA6', '#4FB3A9', '#C9B6E4', '#E07A3A', '#EDE6D3'];
+
+/**
+ * The Jester: belled hat, head tilt now and then. Tap him for a honk and a juggle.
+ * Tap him five times quickly and he does a backflip and lands in the Wizard's hat.
+ */
 export function Jester({ scale = 5, laughing = true }: { scale?: number; laughing?: boolean }) {
   const world = useWorld();
   const [juggle, setJuggle] = useState(0);
+  const [finale, setFinale] = useState(0);
+  const taps = useRef<number[]>([]);
   const tilt = useMemo(() => ({ animationDuration: `${16 + Math.random() * 10}s`, animationDelay: `${-Math.random() * 6}s` }), []);
+  const confetti = useMemo(() => Array.from({ length: 14 }, (_, i) => {
+    const a = (i / 14) * Math.PI * 2;
+    const d = 34 + (i % 3) * 14;
+    return { '--x': `${Math.round(Math.cos(a) * d)}px`, '--y': `${Math.round(Math.sin(a) * d * 0.8 - 20)}px`, background: CONFETTI[i % CONFETTI.length], animationDelay: `${0.35 + (i % 4) * 0.04}s` } as CSSProperties;
+  }), []);
   const tap = () => {
+    const now = Date.now();
+    taps.current = [...taps.current.filter((x) => now - x < 4000), now];
+    if (taps.current.length >= 5) {
+      taps.current = [];
+      sfx.whoosh();
+      sfx.jingle(0.15);
+      sfx.tada(0.7);
+      setFinale((f) => f + 1);
+      world?.say(jesterFinaleLine(), 'jester');
+      return;
+    }
     sfx.honk();
     sfx.jingle(0.3);
     setJuggle((k) => k + 1);
@@ -163,11 +186,19 @@ export function Jester({ scale = 5, laughing = true }: { scale?: number; laughin
   };
   return (
     <div className={`jester toy ${laughing ? 'jester-laugh' : ''}`} style={{ width: 22 * scale, height: 15 * scale }} onClick={tap}>
-      <Pixel map={JESTER_BODY} scale={scale} w={22} h={15} />
-      <div className="jester-head" style={{ ...tilt, transformOrigin: `${11 * scale}px ${9 * scale}px` }}>
-        <Pixel map={JESTER_HEAD} scale={scale} label="The Jester" w={22} h={15} />
-        {laughing && <Pixel map={JESTER_LAUGH} scale={scale} className="jester-mouth" w={22} h={15} />}
+      <div key={finale} className={`jester-body ${finale ? 'jester-flip' : ''}`}>
+        <Pixel map={JESTER_BODY} scale={scale} w={22} h={15} />
+        <div className="jester-head" style={{ ...tilt, transformOrigin: `${11 * scale}px ${9 * scale}px` }}>
+          <Pixel map={JESTER_HEAD} scale={scale} label="The Jester" w={22} h={15} />
+          {laughing && <Pixel map={JESTER_LAUGH} scale={scale} className="jester-mouth" w={22} h={15} />}
+          {finale > 0 && <Pixel map={WIZARD_HAT} scale={scale} className="stolen-hat" label="wearing the Wizard's hat" w={20} h={9} style={{ left: scale, top: -6 * scale }} />}
+        </div>
       </div>
+      {finale > 0 && (
+        <span key={`c${finale}`} className="confetti" aria-hidden="true">
+          {confetti.map((st, i) => <i key={i} style={st} />)}
+        </span>
+      )}
       {juggle > 0 && (
         <span key={juggle} className="juggle" aria-hidden="true">
           <i style={{ background: '#F2C14E' }} /><i style={{ background: '#D97BA6', animationDelay: '0.17s' }} /><i style={{ background: '#4FB3A9', animationDelay: '0.34s' }} />
@@ -609,6 +640,19 @@ export function useCountUp(target: number, run: boolean, from: number, delayMs =
     return () => cancelAnimationFrame(raf.current);
   }, [target, run, from, delayMs, durMs]);
   return v;
+}
+
+// Small pixel symbols for stepper and reorder buttons, so they look the same on every phone.
+const GLYPHS: Record<'plus' | 'minus' | 'cross' | 'up' | 'down', string[]> = {
+  plus: ['..XX..', '..XX..', 'XXXXXX', 'XXXXXX', '..XX..', '..XX..'],
+  minus: ['......', '......', 'XXXXXX', 'XXXXXX', '......', '......'],
+  cross: ['XX..XX', 'XXXXXX', '.XXXX.', '.XXXX.', 'XXXXXX', 'XX..XX'],
+  up: ['..XX..', '.XXXX.', 'XXXXXX'],
+  down: ['XXXXXX', '.XXXX.', '..XX..'],
+};
+const GLYPH_PAL: Palette = { X: 'currentColor' };
+export function Glyph({ name, scale = 2 }: { name: keyof typeof GLYPHS; scale?: number }) {
+  return <Pixel map={GLYPHS[name]} pal={GLYPH_PAL} scale={scale} className="glyph" />;
 }
 
 export function IconMenu() {

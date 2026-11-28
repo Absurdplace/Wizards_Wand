@@ -5,7 +5,7 @@ import {
 } from '../engine';
 import { SPECIAL_PAL, specialSprite } from '../sprites';
 import type { Settings } from '../storage';
-import { Banner, Bubble, Crown, IconBack, Pixel, Room, Wizard } from '../ui';
+import { Banner, Bubble, Crown, IconBack, Pixel, Room, Wizard, Glyph } from '../ui';
 import { finalLine, homeLine } from '../quips';
 import { useSaid } from '../world';
 import { sfx } from '../sound';
@@ -86,7 +86,7 @@ export function Final({ game, motion, onRematch, onNew, onHome, onSheet }: {
             <span className="pixel" style={{ width: 28, fontWeight: 700, fontSize: 18, textAlign: 'center' }}>{rankLabel(s)}</span>
             <Banner index={game.players[s.seat].banner} />
             <span style={{ flex: 1, fontWeight: 700, fontSize: 16 }}>{game.players[s.seat].name}</span>
-            <span className="pixel" style={{ fontWeight: 700, fontSize: 24 }}>{s.total}</span>
+            <span className="value">{s.total}</span>
           </div>
         ))}
       </div>
@@ -188,7 +188,7 @@ export function SheetDialog({ game, onClose, onFix, readOnly }: { game: Game; on
                 return (
                   <tr key={r} className={done && !readOnly ? 'fixable' : ''} onClick={() => done && !readOnly && onFix?.(r)}>
                     <th scope="row" style={{ fontWeight: 700 }}>
-                      {done && !readOnly ? <button style={{ background: 'none', border: 0, padding: 0, font: 'inherit', fontWeight: 700, textDecoration: 'underline', color: 'inherit' }} aria-label={`Fix round ${r + 1}`}>{r + 1}</button> : r + 1}
+                      {done && !readOnly ? <button className="rn" style={{ background: 'none', border: 0, padding: 0, textDecoration: 'underline', color: 'inherit' }} aria-label={`Fix round ${r + 1}`}>{r + 1}</button> : <span className="rn">{r + 1}</span>}
                       <span className="bt">{handSize(r)} {handSize(r) === 1 ? 'card' : 'cards'}{round.bombs ? `, ${round.bombs} bombed` : ''}</span>
                     </th>
                     {game.players.map((p, i) => (
@@ -226,22 +226,22 @@ export function FixDialog({ game, roundIndex, onSave, onClose }: {
   return (
     <div className="overlay" onClick={onClose}>
       <div className="sheet" role="dialog" aria-modal="true" aria-label={`Fix round ${roundIndex + 1}`} onClick={(e) => e.stopPropagation()}>
-        <div className="ledger-head"><h2 className="h2">Fix round {roundIndex + 1}</h2><span className="muted" style={{ fontSize: 13 }}>{hand} cards</span></div>
+        <div className="ledger-head"><h2 className="h2">Fix round {roundIndex + 1}</h2><span className="muted" style={{ fontSize: 13 }}>{hand} {hand === 1 ? 'card' : 'cards'}</span></div>
         {game.players.map((p, i) => (
           <div key={p.id} style={{ borderTop: '2px dashed #A8987A', padding: '8px 0' }}>
             <div style={{ fontWeight: 700, marginBottom: 6 }}>{p.name}</div>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
               <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                 <span className="muted" style={{ fontSize: 13, width: 30 }}>Bid</span>
-                <button className="step" onClick={() => set(bids, setBids, i, bids[i] - 1)} disabled={bids[i] <= 0} aria-label={`Lower ${p.name}'s bid`}>−</button>
-                <span className="pixel" style={{ width: 26, textAlign: 'center', fontSize: 20, fontWeight: 700 }}>{bids[i]}</span>
-                <button className="step" onClick={() => set(bids, setBids, i, bids[i] + 1)} disabled={bids[i] >= hand} aria-label={`Raise ${p.name}'s bid`}>+</button>
+                <button className="step" onClick={() => set(bids, setBids, i, bids[i] - 1)} disabled={bids[i] <= 0} aria-label={`Lower ${p.name}'s bid`}><Glyph name="minus" /></button>
+                <span className="value" style={{ width: 26 }}>{bids[i]}</span>
+                <button className="step" onClick={() => set(bids, setBids, i, bids[i] + 1)} disabled={bids[i] >= hand} aria-label={`Raise ${p.name}'s bid`}><Glyph name="plus" /></button>
               </span>
               <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                 <span className="muted" style={{ fontSize: 13, width: 34 }}>Won</span>
-                <button className="step" onClick={() => set(tricks, setTricks, i, tricks[i] - 1)} disabled={tricks[i] <= 0} aria-label={`One fewer trick for ${p.name}`}>−</button>
-                <span className="pixel" style={{ width: 26, textAlign: 'center', fontSize: 20, fontWeight: 700 }}>{tricks[i]}</span>
-                <button className="step" onClick={() => set(tricks, setTricks, i, tricks[i] + 1)} disabled={tricks[i] >= hand} aria-label={`One more trick for ${p.name}`}>+</button>
+                <button className="step" onClick={() => set(tricks, setTricks, i, tricks[i] - 1)} disabled={tricks[i] <= 0} aria-label={`One fewer trick for ${p.name}`}><Glyph name="minus" /></button>
+                <span className="value" style={{ width: 26 }}>{tricks[i]}</span>
+                <button className="step" onClick={() => set(tricks, setTricks, i, tricks[i] + 1)} disabled={tricks[i] >= hand} aria-label={`One more trick for ${p.name}`}><Glyph name="plus" /></button>
               </span>
             </div>
           </div>
@@ -250,9 +250,9 @@ export function FixDialog({ game, roundIndex, onSave, onClose }: {
           <div className="toggle-row">
             <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700 }}><Pixel map={specialSprite('bomb')} pal={SPECIAL_PAL} scale={2} /> Bombed tricks</span>
             <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-              <button className="step" onClick={() => { setBombs(Math.max(0, bombs - 1)); sfx.tap(); }} disabled={bombs <= 0} aria-label="One fewer bombed trick">−</button>
-              <span className="pixel" style={{ width: 26, textAlign: 'center', fontSize: 20, fontWeight: 700 }}>{bombs}</span>
-              <button className="step" onClick={() => { setBombs(Math.min(hand, bombs + 1)); sfx.tap(); }} disabled={bombs >= hand} aria-label="One more bombed trick">+</button>
+              <button className="step" onClick={() => { setBombs(Math.max(0, bombs - 1)); sfx.tap(); }} disabled={bombs <= 0} aria-label="One fewer bombed trick"><Glyph name="minus" /></button>
+              <span className="value" style={{ width: 26 }}>{bombs}</span>
+              <button className="step" onClick={() => { setBombs(Math.min(hand, bombs + 1)); sfx.tap(); }} disabled={bombs >= hand} aria-label="One more bombed trick"><Glyph name="plus" /></button>
             </span>
           </div>
         )}
@@ -331,7 +331,7 @@ export function SettingsScreen({ settings, onChange, onBack, onExport, onImport,
           <div style={{ fontWeight: 700 }}>Count tricks in new games</div>
           <div className="seg" role="group" aria-label="Count tricks" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
             <button aria-pressed={settings.trickMode === 'end'} onClick={() => onChange({ ...settings, trickMode: 'end' })}>At the end</button>
-            <button aria-pressed={settings.trickMode === 'live'} onClick={() => onChange({ ...settings, trickMode: 'live' })}>Live</button>
+            <button aria-pressed={settings.trickMode === 'live'} onClick={() => onChange({ ...settings, trickMode: 'live' })}>Live, trick by trick</button>
           </div>
         </div>
       </div>
@@ -342,7 +342,7 @@ export function SettingsScreen({ settings, onChange, onBack, onExport, onImport,
           <button className="btn btn-small" onClick={onExport}>Back up my games</button>
           <button className="btn btn-small btn-dark" onClick={() => fileRef.current?.click()}>Restore from a backup file</button>
           <label htmlFor="paste-backup" style={{ fontSize: 14, fontWeight: 700, marginTop: 4 }}>Or paste a backup</label>
-          <textarea id="paste-backup" className="input" rows={3} value={pasted} onChange={(e) => setPasted(e.target.value)} style={{ fontWeight: 400, fontSize: 14, resize: 'vertical' }} />
+          <textarea id="paste-backup" className="input" rows={3} value={pasted} onChange={(e) => setPasted(e.target.value)} style={{ fontWeight: 400, fontSize: 16, resize: 'vertical' }} />
           <button className="btn btn-small btn-dark" disabled={!pasted.trim()} onClick={() => { onPaste(pasted); setPasted(''); }}>Restore pasted backup</button>
           <input ref={fileRef} type="file" accept="application/json,.json" className="sr-only" aria-label="Choose backup file"
             onChange={(e) => { const f = e.target.files?.[0]; if (f) onImport(f); e.target.value = ''; }} />
@@ -450,7 +450,7 @@ export function GameView({ game, onBack, onSheet, onRematch, onDelete }: {
             <span className="pixel" style={{ width: 28, fontWeight: 700, fontSize: 18, textAlign: 'center' }}>{rankLabel(s)}</span>
             <Banner index={game.players[s.seat].banner} />
             <span style={{ flex: 1, fontWeight: 700, fontSize: 16 }}>{game.players[s.seat].name}</span>
-            <span className="pixel" style={{ fontWeight: 700, fontSize: 24 }}>{s.total}</span>
+            <span className="value">{s.total}</span>
           </div>
         ))}
       </div>
@@ -477,7 +477,7 @@ export function GameView({ game, onBack, onSheet, onRematch, onDelete }: {
 
       <div className="menu-list" style={{ marginTop: 18 }}>
         <button className="btn" onClick={() => { sfx.tap(); onSheet(); }}>Score sheet</button>
-        <button className="btn btn-dark" onClick={() => { sfx.tap(); onRematch(); }}>New game with these players</button>
+        <button className="btn btn-dark" onClick={() => { sfx.tap(); onRematch(); }}>Rematch</button>
         {confirm ? (
           <button className="btn btn-dark btn-small" onClick={onDelete}>Tap again to delete this game</button>
         ) : (

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { MAX_PLAYERS, MIN_PLAYERS, SPECIALS, STANDARD_RULES, maxRounds, type BidMode, type Player, type Rules, type SpecialId, type TrickMode } from '../engine';
 import { BANNERS, SPECIAL_PAL, specialSprite } from '../sprites';
-import { Banner, IconBack, Pixel } from '../ui';
+import { Banner, Glyph, IconBack, Pixel } from '../ui';
 import { sfx } from '../sound';
 
 interface Draft { key: string; name: string; banner: number }
@@ -34,9 +34,9 @@ export function Setup({ initialNames, roster, trickMode, defaults, onStart, onBa
     <div className="toggle-row">
       <span style={{ fontWeight: 700 }}>{label}</span>
       <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <button className="step" onClick={() => setRules({ ...rules, [key]: Math.max(0, rules[key] - 5) })} disabled={rules[key] <= 0} aria-label={`Lower: ${label}`}>−</button>
-        <span className="pixel" style={{ fontSize: 22, fontWeight: 700, minWidth: 34, textAlign: 'center' }}>{rules[key]}</span>
-        <button className="step" onClick={() => setRules({ ...rules, [key]: Math.min(100, rules[key] + 5) })} aria-label={`Raise: ${label}`}>+</button>
+        <button className="step" onClick={() => setRules({ ...rules, [key]: Math.max(0, rules[key] - 5) })} disabled={rules[key] <= 0} aria-label={`Lower: ${label}`}><Glyph name="minus" /></button>
+        <span className="value" style={{ minWidth: 34 }}>{rules[key]}</span>
+        <button className="step" onClick={() => setRules({ ...rules, [key]: Math.min(100, rules[key] + 5) })} aria-label={`Raise: ${label}`}><Glyph name="plus" /></button>
       </span>
     </div>
   );
@@ -101,14 +101,14 @@ export function Setup({ initialNames, roster, trickMode, defaults, onStart, onBa
               id={`pn-${r.key}`} className="input" value={r.name} maxLength={14} placeholder={`Player ${i + 1}`}
               onChange={(e) => update(i, { name: e.target.value })} autoComplete="off" style={{ flex: 1, minWidth: 0 }}
             />
-            <button className="step" style={{ width: 40, fontSize: 13, fontFamily: 'var(--pixel)', background: first === i ? 'var(--candle)' : undefined }}
+            <button className="step pixel" style={{ width: 40, fontSize: 13, background: first === i ? 'var(--candle)' : undefined }}
               aria-pressed={first === i} aria-label={`${r.name || `Player ${i + 1}`} gets the first card`}
               onClick={() => { sfx.tap(); setFirst(i); }}>1st</button>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <button className="step" style={{ width: 32, height: 21, fontSize: 12, boxShadow: 'none', borderWidth: 2 }} disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move ${r.name || `player ${i + 1}`} up`}>▲</button>
-              <button className="step" style={{ width: 32, height: 21, fontSize: 12, boxShadow: 'none', borderWidth: 2 }} disabled={i === rows.length - 1} onClick={() => move(i, 1)} aria-label={`Move ${r.name || `player ${i + 1}`} down`}>▼</button>
+              <button className="step" style={{ width: 32, height: 21, boxShadow: 'none', borderWidth: 2 }} disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move ${r.name || `player ${i + 1}`} up`}><Glyph name="up" /></button>
+              <button className="step" style={{ width: 32, height: 21, boxShadow: 'none', borderWidth: 2 }} disabled={i === rows.length - 1} onClick={() => move(i, 1)} aria-label={`Move ${r.name || `player ${i + 1}`} down`}><Glyph name="down" /></button>
             </div>
-            <button className="step" style={{ width: 36 }} disabled={rows.length <= MIN_PLAYERS} onClick={() => remove(i)} aria-label={`Remove ${r.name || `player ${i + 1}`}`}>×</button>
+            <button className="step" style={{ width: 36 }} disabled={rows.length <= MIN_PLAYERS} onClick={() => remove(i)} aria-label={`Remove ${r.name || `player ${i + 1}`}`}><Glyph name="cross" /></button>
           </div>
         ))}
         {rows.length < MAX_PLAYERS && (
@@ -130,18 +130,19 @@ export function Setup({ initialNames, roster, trickMode, defaults, onStart, onBa
       </div>
 
       <div className="ledger" style={{ marginTop: 16 }}>
-        <div className="toggle-row" style={{ borderTop: 0 }}>
+        <div className="ledger-head"><h2 className="h2">Game</h2></div>
+        <div className="toggle-row">
           <div><div style={{ fontWeight: 700 }}>Rounds</div><div className="muted" style={{ fontSize: 13 }}>{rounds === full ? `Full game for ${count} players` : `Short game (full is ${full})`}</div></div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <button className="step" onClick={() => setRoundsPick(Math.max(1, rounds - 1))} disabled={rounds <= 1} aria-label="Fewer rounds">−</button>
-            <span className="pixel" style={{ fontSize: 22, fontWeight: 700, minWidth: 30, textAlign: 'center' }}>{rounds}</span>
-            <button className="step" onClick={() => setRoundsPick(Math.min(full, rounds + 1))} disabled={rounds >= full} aria-label="More rounds">+</button>
+            <button className="step" onClick={() => setRoundsPick(Math.max(1, rounds - 1))} disabled={rounds <= 1} aria-label="Fewer rounds"><Glyph name="minus" /></button>
+            <span className="value" style={{ minWidth: 30 }}>{rounds}</span>
+            <button className="step" onClick={() => setRoundsPick(Math.min(full, rounds + 1))} disabled={rounds >= full} aria-label="More rounds"><Glyph name="plus" /></button>
           </div>
         </div>
         <div className="toggle-row" style={{ flexDirection: 'column', alignItems: 'stretch', paddingTop: 10, paddingBottom: 4 }}>
           <div style={{ fontWeight: 700 }}>Count tricks</div>
           <div className="seg" role="group" aria-label="Count tricks" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
-            <button aria-pressed={mode === 'end'} onClick={() => setMode('end')}>At the end of the round</button>
+            <button aria-pressed={mode === 'end'} onClick={() => setMode('end')}>At the end</button>
             <button aria-pressed={mode === 'live'} onClick={() => setMode('live')}>Live, trick by trick</button>
           </div>
         </div>
@@ -185,7 +186,7 @@ export function Setup({ initialNames, roster, trickMode, defaults, onStart, onBa
         <button onClick={() => setHouseOpen(!houseOpen)} aria-expanded={houseOpen}
           style={{ width: '100%', background: 'none', border: 0, padding: 0, display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: 'var(--ink)', minHeight: 44 }}>
           <span className="h2">House rules</span>
-          <span style={{ fontSize: 13 }}>{rules.restriction === 'none' && standardScoring ? 'Standard' : 'Custom'} {houseOpen ? '\u25B2' : '\u25BC'}</span>
+          <span className="muted" style={{ fontSize: 13, display: 'flex', alignItems: 'center', gap: 6 }}>{rules.restriction === 'none' && standardScoring ? 'Standard' : 'Custom'} <Glyph name={houseOpen ? 'up' : 'down'} /></span>
         </button>
         {houseOpen && (
           <div>
