@@ -27,8 +27,13 @@ export function Setup({ initialNames, roster, trickMode, defaults, onStart, onBa
   const [bidMode, setBidMode] = useState<BidMode>(defaults.bidMode);
   const [specials, setSpecials] = useState<SpecialId[]>(defaults.specials);
   const [rules, setRules] = useState<Rules>(defaults.rules);
-  const [houseOpen, setHouseOpen] = useState(false);
   const standardScoring = rules.made === 20 && rules.perTrick === 10 && rules.penalty === 10;
+  const [moreOpen, setMoreOpen] = useState(() => defaults.specials.length > 0);
+  const extras = [
+    specials.length ? `${specials.length} special ${specials.length === 1 ? 'card' : 'cards'}` : '',
+    rules.restriction !== 'none' || !standardScoring ? 'house rules' : '',
+  ].filter(Boolean);
+  const moreSummary = extras.length ? extras.join(', ').replace(/^./, (c) => c.toUpperCase()) : 'Standard deck';
   const toggleSpecial = (id: SpecialId) => { sfx.tap(); setSpecials((xs) => (xs.includes(id) ? xs.filter((x) => x !== id) : [...xs, id])); };
   const num = (key: 'made' | 'perTrick' | 'penalty', label: string) => (
     <div className="toggle-row">
@@ -163,34 +168,33 @@ export function Setup({ initialNames, roster, trickMode, defaults, onStart, onBa
       </div>
 
       <div className="ledger" style={{ marginTop: 16 }}>
-        <div className="ledger-head">
-          <h2 className="h2">Special cards</h2>
-          <button className="link-btn" style={{ color: 'var(--ink)', minHeight: 32 }} onClick={() => setSpecials(specials.length ? [] : SPECIALS.map((x) => x.id))}>{specials.length ? 'None' : 'All'}</button>
-        </div>
-        <p className="muted" style={{ fontSize: 13, margin: '0 0 10px' }}>From the anniversary editions. Only the Bomb and the Cloud change scoring.</p>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
-          {SPECIALS.map((x) => {
-            const on = specials.includes(x.id);
-            return (
-              <button key={x.id} aria-pressed={on} onClick={() => toggleSpecial(x.id)}
-                style={{ minHeight: 64, border: '3px solid var(--shadow)', boxShadow: on ? '3px 3px 0 var(--shadow)' : 'none', background: on ? 'var(--candle)' : 'var(--paper-hi)', color: 'var(--ink)', fontWeight: 700, fontSize: 13, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, padding: 4, opacity: on ? 1 : 0.8 }}>
-                <Pixel map={specialSprite(x.id)} pal={SPECIAL_PAL} scale={2} />
-                {x.name}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="ledger" style={{ marginTop: 16 }}>
-        <button onClick={() => setHouseOpen(!houseOpen)} aria-expanded={houseOpen}
-          style={{ width: '100%', background: 'none', border: 0, padding: 0, display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: 'var(--ink)', minHeight: 44 }}>
-          <span className="h2">House rules</span>
-          <span className="muted" style={{ fontSize: 13, display: 'flex', alignItems: 'center', gap: 6 }}>{rules.restriction === 'none' && standardScoring ? 'Standard' : 'Custom'} <Glyph name={houseOpen ? 'up' : 'down'} /></span>
+        <button onClick={() => { sfx.tap(); setMoreOpen(!moreOpen); }} aria-expanded={moreOpen}
+          style={{ width: '100%', background: 'none', border: 0, padding: 0, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, color: 'var(--ink)', minHeight: 44 }}>
+          <span className="h2">More options</span>
+          <span className="muted" style={{ fontSize: 13, display: 'flex', alignItems: 'center', gap: 6, textAlign: 'right' }}>{moreSummary} <Glyph name={moreOpen ? 'up' : 'down'} /></span>
         </button>
-        {houseOpen && (
+        {!moreOpen && <p className="muted" style={{ fontSize: 13, margin: '2px 0 0' }}>Special cards from the anniversary editions, bid restrictions and custom scoring.</p>}
+        {moreOpen && (
           <div>
-            <div style={{ fontWeight: 700, margin: '8px 0 6px' }}>Bid restriction</div>
+            <div className="ledger-head" style={{ borderTop: '2px dashed #A8987A', paddingTop: 10, marginTop: 6 }}>
+              <span style={{ fontWeight: 700 }}>Special cards</span>
+              <button className="link-btn" style={{ color: 'var(--ink)', minHeight: 32, fontSize: 14 }} onClick={() => setSpecials(specials.length ? [] : SPECIALS.map((x) => x.id))}>{specials.length ? 'None' : 'All'}</button>
+            </div>
+            <p className="muted" style={{ fontSize: 13, margin: '0 0 10px' }}>From the anniversary editions. Only the Bomb and the Cloud change scoring.</p>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
+              {SPECIALS.map((x) => {
+                const on = specials.includes(x.id);
+                return (
+                  <button key={x.id} aria-pressed={on} onClick={() => toggleSpecial(x.id)}
+                    style={{ minHeight: 64, border: '3px solid var(--shadow)', boxShadow: on ? '3px 3px 0 var(--shadow)' : 'none', background: on ? 'var(--candle)' : 'var(--paper-hi)', color: 'var(--ink)', fontWeight: 700, fontSize: 13, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, padding: 4, opacity: on ? 1 : 0.8 }}>
+                    <Pixel map={specialSprite(x.id)} pal={SPECIAL_PAL} scale={2} />
+                    {x.name}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div style={{ fontWeight: 700, margin: '16px 0 6px', paddingTop: 10, borderTop: '2px dashed #A8987A' }}>Bid restriction</div>
             <div className="seg" role="group" aria-label="Bid restriction" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
               <button aria-pressed={rules.restriction === 'none'} onClick={() => setRules({ ...rules, restriction: 'none' })}>Off</button>
               <button aria-pressed={rules.restriction === 'leader'} onClick={() => setRules({ ...rules, restriction: 'leader' })}>Leader only</button>

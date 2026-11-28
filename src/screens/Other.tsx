@@ -491,6 +491,7 @@ export function GameView({ game, onBack, onSheet, onRematch, onDelete }: {
 // ---------------- Rules ----------------
 
 export function RulesScreen({ onBack }: { onBack: () => void }) {
+  const [specialsOpen, setSpecialsOpen] = useState(false);
   return (
     <div>
       <div className="topbar">
@@ -512,9 +513,13 @@ export function RulesScreen({ onBack }: { onBack: () => void }) {
         <p style={{ fontSize: 15, lineHeight: 1.5 }}>60 cards divided by the players: 20 rounds for 3, 15 for 4, 12 for 5, 10 for 6.</p>
       </div>
       <div className="ledger" style={{ marginTop: 16 }}>
-        <h2 className="h2">Special cards</h2>
-        <p className="muted" style={{ fontSize: 13 }}>From the anniversary editions. Turn them on when you set up a game. With special cards in, one card always stays undealt, so even the last round has trump.</p>
-        {SPECIALS.map((x) => (
+        <button onClick={() => { sfx.tap(); setSpecialsOpen(!specialsOpen); }} aria-expanded={specialsOpen}
+          style={{ width: '100%', background: 'none', border: 0, padding: 0, display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: 'var(--ink)', minHeight: 44 }}>
+          <span className="h2">Special cards</span>
+          <span className="muted" style={{ fontSize: 13, display: 'flex', alignItems: 'center', gap: 6 }}>Anniversary editions <Glyph name={specialsOpen ? 'up' : 'down'} /></span>
+        </button>
+        {specialsOpen && <p className="muted" style={{ fontSize: 13 }}>Turn them on under More options when you set up a game. With special cards in, one card always stays undealt, so even the last round has trump.</p>}
+        {specialsOpen && SPECIALS.map((x) => (
           <div key={x.id} className="row" style={{ alignItems: 'flex-start', paddingTop: 10, paddingBottom: 10 }}>
             <span style={{ width: 28, display: 'flex', justifyContent: 'center', paddingTop: 2 }}><Pixel map={specialSprite(x.id)} pal={SPECIAL_PAL} scale={2} /></span>
             <span style={{ flex: 1 }}>
