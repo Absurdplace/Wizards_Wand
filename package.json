@@ -1,0 +1,30 @@
+{
+  "name": "wizards-wand",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fontsource/atkinson-hyperlegible": "*",
+    "@fontsource/jersey-10": "^5.3.0",
+    "@fontsource/pixelify-sans": "*",
+    "@fontsource/silkscreen": "^5.3.0",
+    "@fontsource/vt323": "^5.3.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18",
+    "@types/react-dom": "^18",
+    "@vitejs/plugin-react": "^4",
+    "typescript": "*",
+    "vite": "^5",
+    "vite-plugin-singlefile": "^2",
+    "vitest": "^2"
+  }
+}
