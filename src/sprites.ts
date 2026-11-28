@@ -18,6 +18,7 @@ export const PAL: Palette = {
   J: '#6E4C85', // jester purple
   P: '#D8C9A3', // jester paper
   M: '#EDE6D3', // moon
+  C: '#D98C8C', // rosy cheeks
 };
 
 export const WIZARD = [
@@ -53,35 +54,54 @@ export const WIZARD_BLINK = [
   '.......KK...KK......',
 ];
 
-export const JESTER = [
-  'Y................Y',
-  'KK..............KK',
-  '.KJK..........KPK.',
-  '..KJJK......KPPK..',
-  '...KJJJKKKKPPPK...',
-  '....KJJJJPPPPK....',
-  '....KKKKKKKKKK....',
-  '....KSSSSSSSSK....',
-  '....KSKSSSSKSK....',
-  '....KSSSSSSSSK....',
-  '....KSSKKKKSSK....',
-  '.....KSSSSSSK.....',
-  '...KKYKKKKKKYKK...',
-  '..KJJJJJKPPPPPK...',
-  '..KJJJJJKPPPPPK...',
-  '..KJJJJJKPPPPPK...',
-  '..KJJJJJKPPPPPK...',
-  '..KKKKKKKKKKKKK...',
+// The Jester: a floppy two-pointed hat with bells, drawn as a head layer
+// (which tilts) over a body layer. JESTER is both layers together.
+const BLANK22 = '......................';
+export const JESTER_HEAD = [
+  '.......KKKKKKKK.......',
+  '.....KKJJJJPPPPKK.....',
+  '...KKJJJJJJPPPPPPKK...',
+  '..KJJJJKKKKKKKKPPPPK..',
+  '.KJJK.KSSSSSSSSK.KPPK.',
+  '.KJJK.KSKSSSSKSK.KPPK.',
+  '.KJK..KSCSSSSCSK..KPK.',
+  '.KJK..KSSKKKKSSK..KPK.',
+  '..KK...KSSSSSSK...KK..',
+  '.KYK..............KYK.',
+  '..K................K..',
+  BLANK22, BLANK22, BLANK22, BLANK22,
+];
+export const JESTER_BODY = [
+  ...Array(9).fill(BLANK22),
+  '.....KKYKKKKKKYKK.....',
+  '.....KJJJJKKPPPPK.....',
+  '.....KJJJJKKPPPPK.....',
+  '.....KJJJJKKPPPPK.....',
+  '.....KJJJJKKPPPPK.....',
+  '.....KKKKKKKKKKKK.....',
+];
+export const JESTER = JESTER_HEAD.map((row, y) => row.split('').map((c, x) => (c === '.' ? JESTER_BODY[y][x] : c)).join(''));
+
+// Squinting eyes and an open-mouthed cackle, drawn over the head.
+export const JESTER_LAUGH = [
+  ...Array(5).fill(BLANK22),
+  '......KSKKSSKKSK......',
+  BLANK22,
+  '......KSKKKKKKSK......',
+  '.......KSKOOKSK.......',
 ];
 
-// Open-mouthed cackle, drawn over rows 10–11.
-export const JESTER_LAUGH = [
-  ...Array(8).fill('..................'),
-  '....KSSSSSSSSK....',
-  '....KSKKSSKKSK....',
-  '....KSKKKKKKSK....',
-  '.....KSKOOKSK.....',
+// A yawn: eyes shut and the mouth wide open under the moustache.
+export const WIZARD_YAWN = [
+  ...Array(10).fill('....................'),
+  '.......KK...KK......',
+  '....................',
+  '.....KBBSKKKSBBK....',
+  '....KBBBBKOKBBBBK...',
 ];
+
+// A little flame for players on a streak.
+export const SMALL_FLAME = ['..Y..', '.YY..', '.YOY.', 'YOOY.', 'YOOOY', '.YOY.'];
 
 export const CANDLE = [
   '..Y...',
@@ -130,6 +150,9 @@ export const CROWN = [
   'KYYYYYYYYYK',
   'KKKKKKKKKKK',
 ];
+
+export const FULL_MOON = ['..MMM..', '.MMhMM.', 'MMMMMMM', 'MhMMMMM', 'MMMMMhM', '.MMMMM.', '..MMM..'];
+export const MOON_PAL: Palette = { M: '#EDE6D3', h: '#B9B2A0' };
 
 export const MOON = [
   '.MMM.',

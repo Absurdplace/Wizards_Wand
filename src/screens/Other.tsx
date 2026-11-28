@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   SPECIALS, awards, currentTotals, effectiveBid, formatDuration, handSize, headToHead, playerStats, rankLabel, results, scoredRoundCount, standings,
   type CloudEffect, type Game,
@@ -6,7 +6,8 @@ import {
 import { SPECIAL_PAL, specialSprite } from '../sprites';
 import type { Settings } from '../storage';
 import { Banner, Bubble, Crown, IconBack, Pixel, Room, Wizard } from '../ui';
-import { finalLine } from '../quips';
+import { finalLine, homeLine } from '../quips';
+import { useSaid } from '../world';
 import { sfx } from '../sound';
 
 // ---------------- Home ----------------
@@ -16,6 +17,8 @@ export function Home({ game, motion, hasHistory, onContinue, onNew, onHistory, o
   onContinue: () => void; onNew: () => void; onHistory: () => void; onSettings: () => void; onStats: () => void; onRules: () => void; onInstall?: () => void;
 }) {
   const inProgress = game && !game.finishedAt;
+  const greeting = useMemo(() => homeLine(!!inProgress), [inProgress]);
+  const said = useSaid(greeting);
   return (
     <div>
       <div className="above" style={{ textAlign: 'center', paddingTop: 14 }}>
@@ -25,8 +28,7 @@ export function Home({ game, motion, hasHistory, onContinue, onNew, onHistory, o
       <Room height={236} bleedTop={160} motion={motion} wizardShadow={6} painting={{ kind: 'art', index: new Date().getDate() }}
         progress={inProgress ? (game.rounds.length - 1) / Math.max(1, game.totalRounds - 1) : 0}>
         <div className="room-actor"><Wizard scale={6} /></div>
-        <Bubble motion={motion} side="left" style={{ right: 10, top: 6, width: 124 }}
-          text={inProgress ? 'Back already? Your game is where you left it.' : 'Welcome to my tower. I keep the score. You keep quiet.'} />
+        <Bubble motion={motion} side="left" style={{ right: 10, top: 6, width: 124 }} text={said.text} className={said.className} />
       </Room>
       <div className="menu-list" style={{ marginTop: 22 }}>
         {inProgress && (
@@ -58,6 +60,7 @@ export function Final({ game, motion, onRematch, onNew, onHome, onSheet }: {
   const winners = st.filter((s) => s.rank === 1);
   const champ = game.players[winners[0].seat];
   const aw = awards(game);
+  const said = useSaid(finalLine(champ.name, winners.length > 1, game.id));
   useEffect(() => { if (motion) sfx.fanfare(); }, [motion]);
   return (
     <div>
@@ -73,7 +76,7 @@ export function Final({ game, motion, onRematch, onNew, onHome, onSheet }: {
           <Crown scale={5} className={motion ? 'crown-drop' : undefined} />
           <div className={motion ? 'unfurl' : undefined} style={{ animationDelay: '0.5s' }}><Banner index={champ.banner} scale={9} /></div>
         </div>
-        <Bubble motion={motion} side="left" style={{ right: 10, top: 4, width: 124 }} text={finalLine(champ.name, winners.length > 1)} />
+        <Bubble motion={motion} side="left" style={{ right: 10, top: 4, width: 124 }} text={said.text} className={said.className} />
       </Room>
 
       <div className="ledger sealed" style={{ marginTop: 18 }}>

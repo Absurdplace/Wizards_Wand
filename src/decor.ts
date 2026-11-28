@@ -83,13 +83,15 @@ export const BAT_DOWN = ['.........', '...KrK...', '.KKKKKKK.', 'KK.K.K.KK'];
 
 export const CLUTTER_PAL: Palette = {
   K: INK, g: '#B9C3D6', t: '#4FB3A9', T: '#2E7A72', p: '#D97BA6', P: '#9E4A73', a: '#E8A93E', A: '#A86E1E',
-  c: '#C9B6E4', C: '#7E68A8', w: '#EDE6D3', b: '#5B3F6E', B: '#3B2A4A', y: '#F2C14E', s: '#8A6A1F',
+  c: '#C9B6E4', C: '#7E68A8', w: '#EDE6D3', b: '#5B3F6E', B: '#3B2A4A', y: '#F2C14E', s: '#8A6A1F', o: '#D9662B', O: '#9E4220',
 };
 
 export const POTION_TEAL = ['..KK..', '..gg..', '.KggK.', 'KttttK', 'KtwttK', 'KttTTK', 'KtTTTK', '.KKKK.'];
 export const POTION_PINK = ['.KK.', '.gg.', 'KppK', 'KwpK', 'KpPK', 'KPPK', '.KK.'];
 export const CRYSTAL_BALL = ['..KKKK..', '.KccccK.', 'KcwccccK', 'KcwcccCK', 'KccccCCK', '.KCCCCK.', '.KyyyyK.', 'KsssssssK'.slice(0, 8)];
 export const FLOAT_BOOK = ['.KKKKKKKK.', 'KbbbbbbbbK', 'KbbbyybbbK', 'KbbyyyybbK', 'KbbbyybbbK', 'KbbbbbbbbK', 'KwwwwwwwwK', '.KKKKKKKK.'];
+export const OPEN_BOOK = ['..KKKK..KKKK..', '.KccccKKccccK.', 'KcCCCcKKcCCCcK', 'KccccyKKyccccK', 'KcCCccKKcCCCcK', 'KccccCKKcCcccK', 'KbbbbbKKbbbbbK', '.KKKKKKKKKKKK.'];
+export const PUMPKIN = ['....KK....', '....TK....', '.KKKKKKKK.', 'KooOooOooK', 'KoyOooOyoK', 'KooOooOooK', 'KoyyOOyyoK', '.KKKKKKKK.'];
 export const STORM_CLOUD = ['...KKKK.....', '.KKggggKK...', 'KggggggggKKK', 'KgggggggggggK'.slice(0, 12), '.KKKKKKKKKK.'];
 
 // ---- Candles that burn down ----

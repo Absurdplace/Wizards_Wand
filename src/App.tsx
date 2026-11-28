@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   STANDARD_RULES, addPlayTime, changeTrump, formatDuration, clearBid, editRound, firstCardSeat, handSize, isFinished, newGame, nextRound, normalizeGame, placeBid,
   scoreRound, setBombs, setCloud, setTricks, setTrump, startPlay, undoTrick, winTrick, type Game, type Player, type TrickMode,
 } from './engine';
 import { store, type Settings } from './storage';
 import { setSoundEnabled, sfx } from './sound';
-import { word } from './quips';
+import { word, yawnLine } from './quips';
+import { WorldContext, currentSeason, type Said, type WorldState } from './world';
 import { installMode, onInstallChange, promptInstall } from './install';
 import { ClockContext, IconMenu, IconSheet } from './ui';
 import { Setup, type GameOptions } from './screens/Setup';
@@ -43,6 +44,29 @@ export default function App() {
     if (mode === 'prompt') { if (await promptInstall()) flash('Installed. Find Wizard\u2019s Wand on your home screen.'); setInstall(installMode()); }
     else if (mode === 'ios' || mode === 'manual') setOverlay({ kind: 'install', mode });
   };
+  // What the characters just said in reply to a tap, and where the cat is.
+  const [line, setLine] = useState<Said | null>(null);
+  const lineTimer = useRef(0);
+  const say = useCallback((text: string, who: Said['who'] = 'wizard') => {
+    window.clearTimeout(lineTimer.current);
+    setLine({ text, who, id: Date.now() });
+    lineTimer.current = window.setTimeout(() => setLine(null), 3200 + text.length * 30);
+  }, []);
+  useEffect(() => { window.clearTimeout(lineTimer.current); setLine(null); }, [screen, game?.phase, game?.rounds.length]);
+  const sceneKey = screen === 'game' && game ? `${game.id}-${game.rounds.length}` : screen;
+  const [catGone, setCatGone] = useState<string | null>(null);
+  const [catBackKey, setCatBackKey] = useState<string | null>(null);
+  useEffect(() => {
+    if (!catGone || catGone === sceneKey) return;
+    setCatGone(null);
+    setCatBackKey(sceneKey);
+  }, [sceneKey, catGone]);
+  useEffect(() => {
+    if (!catBackKey) return;
+    const t = window.setTimeout(() => setCatBackKey(null), 2500);
+    return () => clearTimeout(t);
+  }, [catBackKey]);
+  const season = useMemo(() => currentSeason(), []);
   const undoStack = useRef<Game[]>([]);
   const [undoCount, setUndoCount] = useState(0);
   const prevScreen = useRef<Screen>('home');
@@ -86,6 +110,7 @@ export default function App() {
         const n = Math.min(hourStruck, 12);
         for (let i = 0; i < n; i++) sfx.bong(i * 1.4);
         setChime(Date.now());
+        if (hourStruck >= 2) window.setTimeout(() => say(yawnLine()), 3000);
         flash(`The clock strikes ${word(n).toLowerCase()}: ${word(hourStruck).toLowerCase()} ${hourStruck === 1 ? 'hour' : 'hours'} of play`);
       }
     };
@@ -261,7 +286,17 @@ export default function App() {
     onTap: () => { sfx.tick(); flash(game && !(screen === 'home' && game.finishedAt) ? `Played ${formatDuration(game.playMs ?? 0)} this game` : 'The clock starts when a game begins'); },
   };
 
+  const world: WorldState = {
+    names: game?.players.map((p) => p.name) ?? [],
+    line, say,
+    catAway: catGone === sceneKey,
+    catBack: catBackKey === sceneKey,
+    scareCat: () => setCatGone(sceneKey),
+    season,
+  };
+
   return (
+    <WorldContext.Provider value={world}>
     <ClockContext.Provider value={clockState}>
     <div className={`shell ${motion ? '' : 'calm'}`}>
     <div className={`atmos ${settings.grain ? 'grain' : ''}`} aria-hidden="true" />
@@ -298,5 +333,6 @@ export default function App() {
       )}
     </div>
     </ClockContext.Provider>
+    </WorldContext.Provider>
   );
 }

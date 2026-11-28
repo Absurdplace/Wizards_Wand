@@ -229,6 +229,27 @@ export function totalsBefore(game: Game, roundIndex: number): number[] {
   return roundIndex > 0 && res[roundIndex - 1] ? res[roundIndex - 1].totals : Array(game.players.length).fill(0);
 }
 
+/** Made bids in a row for each seat, counting back from the last of the first `upto` rounds. */
+export function streaks(game: Game, upto = scoredRoundCount(game)): number[] {
+  return game.players.map((_, seat) => {
+    let n = 0;
+    for (let r = Math.min(upto, scoredRoundCount(game)) - 1; r >= 0; r--) {
+      const round = game.rounds[r];
+      if (effectiveBid(round, seat) === (round.tricks[seat] ?? -1)) n++;
+      else break;
+    }
+    return n;
+  });
+}
+
+/** The seat that is alone in first place, or null when nobody has scored yet or first place is shared. */
+export function soleLeader(totals?: number[]): number | null {
+  if (!totals || !totals.length) return null;
+  const max = Math.max(...totals);
+  const top = totals.flatMap((t, i) => (t === max ? [i] : []));
+  return top.length === 1 ? top[0] : null;
+}
+
 export interface Standing {
   seat: number;
   total: number;

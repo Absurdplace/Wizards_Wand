@@ -286,3 +286,34 @@ describe('editing a bid during play', () => {
     expect(results(g)[1].deltas[0]).toBe(40);
   });
 });
+
+import { streaks, soleLeader } from './engine';
+describe('streaks and the crown', () => {
+  it('counts made bids in a row', () => {
+    let g = newGame({ players: [{ id: 'a', name: 'A', banner: 0 }, { id: 'b', name: 'B', banner: 1 }, { id: 'c', name: 'C', banner: 2 }], firstCardStart: 0, totalRounds: 5, trickMode: 'end' });
+    const play = (bids: number[], tricks: number[]) => {
+      g = setTrump(g, { kind: 'jester' });
+      bids.forEach((b, i) => { g = placeBid(g, bidOrder(g, g.rounds.length - 1)[i], b); });
+      g = startPlay(g);
+      tricks.forEach((t, i) => { g = setTricks(g, i, t); });
+      g = scoreRound(g);
+    };
+    play([0, 0, 1], [0, 0, 1]);
+    g = nextRound(g);
+    const order = bidOrder(g, 1);
+    // bids are placed in bid order, so map them back to seats
+    const bySeat = [1, 0, 1];
+    g = setTrump(g, { kind: 'jester' });
+    order.forEach((seat) => { g = placeBid(g, seat, bySeat[seat]); });
+    g = startPlay(g);
+    [1, 1, 0].forEach((t, i) => { g = setTricks(g, i, t); });
+    g = scoreRound(g);
+    expect(streaks(g)).toEqual([2, 0, 0]);
+    expect(streaks(g, 1)).toEqual([1, 1, 1]);
+  });
+  it('only crowns a leader who is alone in first', () => {
+    expect(soleLeader([10, 30, 20])).toBe(1);
+    expect(soleLeader([30, 30, 20])).toBeNull();
+    expect(soleLeader([0, 0, 0])).toBeNull();
+  });
+});

@@ -38,7 +38,7 @@ function tone(freq: number, start: number, dur: number, type: OscillatorType = '
   o.stop(t + dur + 0.02);
 }
 
-function noise(start: number, dur: number, vol = 0.05, hp = 1200) {
+function noise(start: number, dur: number, vol = 0.05, hp = 1200, lp = 0) {
   const a = ac();
   if (!a) return;
   const t = a.currentTime + start;
@@ -53,7 +53,14 @@ function noise(start: number, dur: number, vol = 0.05, hp = 1200) {
   f.frequency.value = hp;
   const g = a.createGain();
   g.gain.value = vol;
-  src.connect(f).connect(g).connect(a.destination);
+  if (lp) {
+    const l = a.createBiquadFilter();
+    l.type = 'lowpass';
+    l.frequency.value = lp;
+    src.connect(f).connect(l).connect(g).connect(a.destination);
+  } else {
+    src.connect(f).connect(g).connect(a.destination);
+  }
   src.start(t);
 }
 
@@ -73,5 +80,26 @@ export const sfx = {
   boom: () => { noise(0, 0.45, 0.12, 120); tone(90, 0, 0.4, 'triangle', 0.16, 40); },
   whoosh: () => { noise(0, 0.3, 0.05, 3000); tone(400, 0, 0.25, 'sine', 0.03, 900); },
   reveal: () => { [392, 523, 659, 784].forEach((f, i) => tone(f, i * 0.07, 0.12, 'square', 0.045)); },
+  // ---- the room's toys ----
+  meow: (pitch = 1) => { tone(620 * pitch, 0, 0.12, 'triangle', 0.08, 950 * pitch); tone(950 * pitch, 0.12, 0.26, 'triangle', 0.08, 520 * pitch); },
+  hiss: () => { noise(0, 0.55, 0.07, 3200); },
+  honk: () => { tone(330, 0, 0.12, 'sawtooth', 0.06, 300); tone(336, 0, 0.12, 'square', 0.03, 305); tone(330, 0.16, 0.18, 'sawtooth', 0.06, 280); },
+  jingle: (delay = 0) => { [2093, 2637, 2349, 2794].forEach((f, i) => tone(f, delay + i * 0.06, 0.12, 'square', 0.018)); },
+  hmph: () => { tone(160, 0, 0.16, 'sawtooth', 0.05, 120); noise(0, 0.1, 0.03, 600, 1800); },
+  zap: () => { tone(1400, 0, 0.3, 'square', 0.05, 90); noise(0.05, 0.5, 0.06, 300, 3000); tone(70, 0.1, 0.5, 'triangle', 0.1, 40); },
+  blowOut: () => { noise(0, 0.35, 0.06, 900, 4000); },
+  relight: () => { noise(0, 0.18, 0.05, 200, 1500); tone(180, 0, 0.2, 'triangle', 0.06, 520); },
+  chime: () => { tone(1568, 0, 1.2, 'sine', 0.05); tone(2093, 0.12, 1.1, 'sine', 0.035); tone(2637, 0.24, 1.0, 'sine', 0.025); },
+  rustle: () => { [0, 0.07, 0.15].forEach((t) => noise(t, 0.07, 0.05, 2500)); },
+  glug: () => { [0, 0.11, 0.22].forEach((t, i) => tone(320 - i * 40, t, 0.09, 'triangle', 0.08, 200 - i * 30)); },
+  burp: (delay = 0) => { tone(118, delay, 0.32, 'sawtooth', 0.06, 78); tone(122, delay, 0.32, 'square', 0.025, 80); },
+  creak: () => { tone(150, 0, 0.35, 'sawtooth', 0.025, 210); tone(205, 0.3, 0.25, 'sawtooth', 0.02, 170); },
+  howl: () => { tone(380, 0, 0.6, 'sine', 0.06, 760); tone(760, 0.6, 0.9, 'sine', 0.06, 520); tone(384, 0, 1.5, 'triangle', 0.015, 520); },
+  tink: (step = 0) => tone(1200 + step * 140, 0, 0.08, 'sine', 0.04),
+  boo: () => { tone(300, 0, 0.5, 'sine', 0.07, 150); tone(305, 0, 0.5, 'triangle', 0.03, 140); },
+  gust: () => { noise(0, 1.1, 0.05, 300, 1400); },
+  snort: () => { noise(0, 0.12, 0.05, 200, 900); tone(110, 0, 0.12, 'sawtooth', 0.04, 90); },
+  yawn: () => { tone(260, 0, 0.8, 'triangle', 0.04, 170); },
+  sparkle: () => { [1760, 2349, 2794, 3520].forEach((f, i) => tone(f, i * 0.05, 0.08, 'sine', 0.02)); },
   error: () => { tone(220, 0, 0.09, 'square', 0.05); tone(185, 0.1, 0.14, 'square', 0.05); },
 };

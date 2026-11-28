@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   bidOrder, bidTotal, bidsComplete, effectiveBid, firstCardSeat, forbiddenBid, handSize, rankLabel, specialDef,
-  standings, totalsBefore, currentTotals, tricksEntered, tricksTarget, tricksValid, results, isFinished,
+  standings, totalsBefore, currentTotals, tricksEntered, tricksTarget, tricksValid, results, isFinished, soleLeader, streaks,
   type Game, type SpecialId, type Suit, type Trump,
 } from '../engine';
 import { SUITS, suitDef, WIZARD, JESTER, SPECIAL_PAL, BOMB, CLOUD, LOCK, specialSprite } from '../sprites';
-import { Banner, Bubble, Chip, Coin, Jester, Pixel, Room, SuitIcon, Wizard, useCountUp, type ChipKind, type PaintingSpec } from '../ui';
-import { bidLine, roundStartLine, scoreLine, trumpLine } from '../quips';
+import { Badge, Banner, Bubble, Chip, Coin, Jester, Pixel, Room, SuitIcon, Wizard, useCountUp, type ChipKind, type PaintingSpec } from '../ui';
+import { bidLine, roundStartLine, scoreLine, tricksLine, trumpLine } from '../quips';
+import { useSaid } from '../world';
 import { sfx } from '../sound';
 
 interface Common { game: Game; motion: boolean }
@@ -69,7 +70,7 @@ export function TrumpScreen({ game, motion, onDone }: Common & { onDone: (t: Tru
     if (k !== 'special') setSpecial(null);
   };
   const ready = kind === 'jester' || (needsSuit && suit !== null) || (kind === 'special' && sp?.asTrump === 'none');
-  let bubble = kind ? trumpLine(kind === 'special' ? 'suit' : kind, picker, r) : (lastRound && !hasSpecials)
+  let bubble = kind ? trumpLine(kind === 'special' ? 'suit' : kind, picker, r, game.id) : (lastRound && !hasSpecials)
     ? 'Last round: every card is dealt, so no trump. Unless you play otherwise.' : 'Turn over the next card. What came up?';
   if (kind === 'special') bubble = sp ? (sp.asTrump === 'pick' ? `The ${sp.name}! ${picker}, name the trump suit.` : `The ${sp.name}. No trump this round.`) : 'One of the special cards? Which one?';
   const instruction =
@@ -158,11 +159,15 @@ export function BidsScreen({ game, motion, onBid, onClear, onStart, onTrump }: C
   const allIn = bidsComplete(round) && editing === null;
   const showNumbers = !hidden || (game.bidMode === 'hidden' && revealed && allIn);
   const total = bidTotal(round);
+  const zeros = round.bids.filter((b) => b === 0).length;
   const line = !hidden
-    ? (allIn ? bidLine(total, hand, true) : roundStartLine(hand, r, game.totalRounds))
-    : allIn ? (game.bidMode === 'hidden' ? (revealed ? bidLine(total, hand, true) : 'All bids are in. Reveal them together.') : 'All bids are sealed. I’ll reveal them at the end.')
+    ? (allIn ? bidLine(total, hand, true, game.id, r, zeros) : roundStartLine(hand, r, game.totalRounds, game.id))
+    : allIn ? (game.bidMode === 'hidden' ? (revealed ? bidLine(total, hand, true, game.id, r, zeros) : 'All bids are in. Reveal them together.') : 'All bids are sealed. I’ll reveal them at the end.')
     : active !== null ? `Everyone else, look away. Pass the phone to ${game.players[active].name}.` : '';
   const totals = totalsBefore(game, r);
+  const leader = soleLeader(totals);
+  const streak = streaks(game, r);
+  const said = useSaid(line);
   const forbidden = active !== null ? forbiddenBid(game, active) : null;
   const werewolf = game.specials.includes('werewolf');
 
@@ -174,8 +179,8 @@ export function BidsScreen({ game, motion, onBid, onClear, onStart, onTrump }: C
     <div>
       <Room trump={round.trump} onTrumpClick={onTrump} height={214} bleedTop={140} motion={motion}
         painting={paintingFor(game, r)} progress={progressOf(game)} wizardShadow={5}>
-        <div className="room-actor"><Wizard scale={5} /></div>
-        <Bubble text={line} motion={motion} side="left" style={{ right: 12, top: 4, width: 128 }} />
+        <div className="room-actor"><Wizard scale={5} sleepy /></div>
+        <Bubble text={said.text} className={said.className} motion={motion} side="left" style={{ right: 12, top: 4, width: 128 }} />
       </Room>
       {werewolf && <p style={{ fontSize: 13, color: 'var(--paper)', margin: '10px 0 0' }}>Werewolf in someone’s hand? Tap the trump card to change trump before bidding.</p>}
 
@@ -197,7 +202,7 @@ export function BidsScreen({ game, motion, onBid, onClear, onStart, onTrump }: C
             <button key={p.id} className="row" onClick={() => { sfx.tap(); setEditing(seat); setUnlocked(null); }}
               aria-label={`${p.name}: ${bid === null ? 'no bid yet' : showNumbers ? `bid ${bid}` : 'bid locked in'}. Change bid`}
               style={{ width: '100%', background: isActive ? 'var(--paper-hi)' : 'transparent', border: 0, borderTop: '2px dashed #A8987A', textAlign: 'left', color: 'inherit', padding: '0 6px', margin: '0 -6px', boxSizing: 'content-box' }}>
-              <Banner index={p.banner} />
+              <Badge index={p.banner} crown={leader === seat} streak={streak[seat]} />
               <span style={{ flex: 1, minWidth: 0 }}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   <span style={{ fontWeight: 700, fontSize: 16 }}>{p.name}</span>
@@ -281,6 +286,9 @@ export function TricksScreen({ game, motion, onSet, onWin, onUndo, onScore, onMo
   const secret = game.bidMode === 'secret';
   const played = round.log.length;
   const totals = totalsBefore(game, r);
+  const leader = soleLeader(totals);
+  const streak = streaks(game, r);
+  const said = useSaid(tricksLine(valid ? 'done' : live ? 'live' : 'start', game.id, r, played ? played + 1 : 0, hand));
   const hasBomb = game.specials.includes('bomb');
   const hasCloud = game.specials.includes('cloud');
   const [boomKey, setBoomKey] = useState(0);
@@ -308,9 +316,8 @@ export function TricksScreen({ game, motion, onSet, onWin, onUndo, onScore, onMo
     <div>
       <Room trump={round.trump} onTrumpClick={onTrump} height={196} bleedTop={140} motion={motion}
         painting={paintingFor(game, r)} progress={progressOf(game)} wizardShadow={4}>
-        <div className="room-actor"><Wizard scale={4} /></div>
-        <Bubble motion={motion} side="left" style={{ right: 12, top: 4, width: 130 }}
-          text={valid ? 'All counted. Let’s see the damage.' : live ? (played ? `Trick ${played + 1} of ${hand}. Who takes it?` : 'Tap whoever wins each trick.') : 'Who won what? Be honest.'} />
+        <div className="room-actor"><Wizard scale={4} sleepy /></div>
+        <Bubble motion={motion} side="left" style={{ right: 12, top: 4, width: 130 }} text={said.text} className={said.className} />
       </Room>
 
       <div className="seg" role="group" aria-label="Count tricks" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', marginTop: 12 }}>
@@ -333,7 +340,7 @@ export function TricksScreen({ game, motion, onSet, onWin, onUndo, onScore, onMo
           const t = round.tricks[seat] ?? 0;
           const body = (
             <>
-              <Banner index={p.banner} />
+              <Badge index={p.banner} crown={leader === seat} streak={streak[seat]} />
               <span style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: 16 }}>
                   {p.name}
@@ -443,9 +450,14 @@ export function ScoredScreen({ game, motion, onNext, onFix, onFinal }: Common & 
   const prevSt = standings(before);
   const finished = isFinished(game);
   const nextFirst = !finished ? game.players[firstCardSeat(game, r + 1)].name : '';
+  const leader = soleLeader(after);
+  const streak = streaks(game);
   const quip = useMemo(() => scoreLine({
     names: game.players.map((p) => p.name), bids: round.bids.map((_, i) => effectiveBid(round, i)), tricks: round.tricks.map((t) => t ?? 0), round: r,
+    seed: game.id, before, after, streaksBefore: streaks(game, r),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [game, round, r]);
+  const said = useSaid(quip.text);
   const revealDone = motion ? 300 + st.length * ROW_GAP_MS : 0;
   const [showChar, setShowChar] = useState(!motion);
 
@@ -473,11 +485,11 @@ export function ScoredScreen({ game, motion, onNext, onFix, onFinal }: Common & 
     <div>
       <Room variant="mini" height={156} bleedTop={140} motion={motion} progress={progressOf(game)} cat={showChar && quip.who === 'jester' ? 'puff' : 'calm'}>
         {showChar && (quip.who === 'jester' ? (
-          <div style={{ left: 30, bottom: 26, zIndex: 6 }}><Jester scale={6} /></div>
+          <div style={{ left: 22, bottom: 26, zIndex: 6 }}><Jester scale={5} /></div>
         ) : (
-          <div style={{ left: 34, bottom: 26, zIndex: 6 }}><Wizard scale={5} mood={quip.text.startsWith('Every') ? 'grumble' : 'cheer'} /></div>
+          <div style={{ left: 34, bottom: 26, zIndex: 6 }}><Wizard scale={5} mood={quip.mood ?? 'cheer'} /></div>
         ))}
-        {showChar && <Bubble text={quip.text} motion={motion} side="left" style={{ left: 172, right: 14, top: 10 }} />}
+        {showChar && <Bubble text={said.text} className={said.className} motion={motion} side="left" style={{ left: 172, right: 14, top: 10 }} />}
       </Room>
 
       <div className="ledger sealed" style={{ marginTop: 16, paddingBottom: 4 }}>
@@ -495,7 +507,8 @@ export function ScoredScreen({ game, motion, onNext, onFix, onFinal }: Common & 
           <ScoreRow key={game.players[s.seat].id} game={game} seat={s.seat} rank={rankLabel(s)}
             moved={(prevSt.find((x) => x.seat === s.seat)?.rank ?? s.rank) - s.rank}
             bid={round.bids[s.seat] ?? 0} eff={effectiveBid(round, s.seat)} tricks={round.tricks[s.seat] ?? 0} delta={res.deltas[s.seat]}
-            from={before[s.seat]} to={after[s.seat]} delay={motion ? 300 + i * ROW_GAP_MS : 0} motion={motion} showMove={r > 0} />
+            from={before[s.seat]} to={after[s.seat]} delay={motion ? 300 + i * ROW_GAP_MS : 0} motion={motion} showMove={r > 0}
+            crown={leader === s.seat} streak={streak[s.seat]} />
         ))}
       </div>
 
@@ -512,9 +525,9 @@ export function ScoredScreen({ game, motion, onNext, onFix, onFinal }: Common & 
   );
 }
 
-function ScoreRow({ game, seat, rank, moved, bid, eff, tricks, delta, from, to, delay, motion, showMove }: {
+function ScoreRow({ game, seat, rank, moved, bid, eff, tricks, delta, from, to, delay, motion, showMove, crown, streak }: {
   game: Game; seat: number; rank: string; moved: number; bid: number; eff: number; tricks: number; delta: number;
-  from: number; to: number; delay: number; motion: boolean; showMove: boolean;
+  from: number; to: number; delay: number; motion: boolean; showMove: boolean; crown: boolean; streak: number;
 }) {
   const p = game.players[seat];
   const made = eff === tricks;
@@ -531,7 +544,7 @@ function ScoreRow({ game, seat, rank, moved, bid, eff, tricks, delta, from, to, 
   return (
     <div className={`row ${motion ? 'reveal-row' : ''}`} style={{ minHeight: 70, animationDelay: `${delay}ms` }}>
       <span className="pixel" style={{ width: 26, fontWeight: 700, fontSize: 18, textAlign: 'center' }}>{rank}</span>
-      <Banner index={p.banner} />
+      <Badge index={p.banner} crown={crown} streak={streak} />
       <span style={{ flex: 1, minWidth: 0 }}>
         <span style={{ display: 'block', fontWeight: 700, fontSize: 16 }}>
           {p.name} {showMove && moved !== 0 && <span className="muted" style={{ fontSize: 12, fontWeight: 400 }}>{moved > 0 ? `up ${moved}` : `down ${-moved}`}</span>}
